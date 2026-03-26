@@ -58,14 +58,8 @@
             overflow: hidden;
         }
 
-        /* Top decorative band */
-        .card::before {
-            content: '';
-            display: block;
-            height: 4px;
-            background: linear-gradient(90deg, #0f4c81 0%, #1a6fb5 30%, var(--gold) 60%, var(--gold-light) 100%);
-            width: 100%;
-        }
+       
+       
 
         .card-inner {
             padding: 44px 48px 48px;
@@ -194,6 +188,7 @@
             width: 100%;
             padding: 15px 24px;
             background-color: var(--ink);
+            
             color: #fff;
             border: none;
             font-family: 'DM Sans', sans-serif;
@@ -205,23 +200,12 @@
             transition: background 0.2s, transform 0.1s;
             position: relative;
             overflow: hidden;
+
+        }
+        button:hover {
+            background-color: var(--gold);
         }
 
-        button::after {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 0;
-            height: 100%;
-            background: var(--gold);
-            transition: width 0.3s ease;
-            z-index: 0;
-        }
-
-        button:hover::after {
-            width: 100%;
-        }
 
         button span {
             position: relative;
@@ -380,11 +364,7 @@
             letter-spacing: 0.02em;
         }
 
-        .eu-stars {
-            font-size: 12px;
-            letter-spacing: 3px;
-            color: var(--ink-muted);
-        }
+        
 
         .creator {
             font-size: 10px;
@@ -443,7 +423,7 @@
 
             <div class="footer">
                 <span class="footer-text">ECB checksum verification &mdash; not a substitute for professional assessment</span>
-                <span class="eu-stars">★★★</span>
+                
             </div>
             <span class="creator">Created by <a href="https://inasrami.com" class="creator-link">Inas Rami</a></span>
 
