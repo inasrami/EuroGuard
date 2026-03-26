@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Euro Banknote Validator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --ink: #0f0f0f;
+            --ink-soft: #4a4a4a;
+            --ink-muted: #9a9a9a;
+            --paper: #f7f5f0;
+            --paper-dark: #ede9e1;
+            --gold: #b8973a;
+            --gold-light: #d4b05a;
+            --valid-bg: #f0f7f2;
+            --valid-border: #2d7a4f;
+            --valid-text: #1a5c39;
+            --invalid-bg: #fdf2f2;
+            --invalid-border: #a83232;
+            --invalid-text: #7a1f1f;
+            --warn-bg: #fdf8ee;
+            --warn-border: #a87c1e;
+            --warn-text: #7a5a10;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--paper);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            background-image:
+                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(184,151,58,0.06) 0%, transparent 70%),
+                repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,0,0,0.03) 39px, rgba(0,0,0,0.03) 40px),
+                repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,0,0,0.03) 39px, rgba(0,0,0,0.03) 40px);
+        }
+
+        .card {
+            background: #fff;
+            width: 100%;
+            max-width: 480px;
+            border: 1px solid rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04), 0 12px 48px rgba(0,0,0,0.06);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Top decorative band */
+        .card::before {
+            content: '';
+            display: block;
+            height: 4px;
+            background: linear-gradient(90deg, #0f4c81 0%, #1a6fb5 30%, var(--gold) 60%, var(--gold-light) 100%);
+            width: 100%;
+        }
+
+        .card-inner {
+            padding: 44px 48px 48px;
+        }
+
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 120px;
+            font-weight: 600;
+            color: rgba(0,0,0,0.025);
+            pointer-events: none;
+            user-select: none;
+            letter-spacing: -4px;
+            line-height: 1;
+        }
+
+        .header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 36px;
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .euro-symbol {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 52px;
+            font-weight: 500;
+            color: var(--ink);
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+
+        .badge {
+            font-family: 'DM Mono', monospace;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            padding: 5px 9px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        .divider {
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, var(--ink) 0%, transparent 70%);
+            margin-bottom: 32px;
+            opacity: 0.12;
+        }
+
+        .field-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .input-wrap {
+            position: relative;
+            margin-bottom: 6px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            font-family: 'DM Mono', monospace;
+            font-size: 18px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            color: var(--ink);
+            background: var(--paper);
+            border: 1px solid rgba(0,0,0,0.12);
+            border-bottom: 2px solid var(--ink);
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            text-transform: uppercase;
+            -webkit-appearance: none;
+        }
+
+        input::placeholder {
+            color: var(--ink-muted);
+            font-weight: 400;
+            font-size: 15px;
+            letter-spacing: 0.06em;
+        }
+
+        input:focus {
+            background: #fff;
+            border-color: var(--ink);
+            border-bottom-color: var(--gold);
+        }
+
+        .input-hint {
+            font-size: 11px;
+            color: var(--ink-muted);
+            margin-bottom: 28px;
+            font-weight: 300;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px 24px;
+            background-color: var(--ink);
+            color: #fff;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 100%;
+            background: var(--gold);
+            transition: width 0.3s ease;
+            z-index: 0;
+        }
+
+        button:hover::after {
+            width: 100%;
+        }
+
+        button span {
+            position: relative;
+            z-index: 1;
+        }
+
+        button:active {
+            transform: scale(0.99);
+        }
+
+
+        #result {
+            display: none;
+            margin-top: 28px;
+            padding: 20px 22px;
+            border-left: 3px solid transparent;
+            animation: fadeSlideIn 0.3s ease;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        #result.valid {
+            display: block;
+            background: var(--valid-bg);
+            border-left-color: var(--valid-border);
+        }
+
+        #result.invalid {
+            display: block;
+            background: var(--invalid-bg);
+            border-left-color: var(--invalid-border);
+        }
+
+        #result.warning {
+            display: block;
+            background: var(--warn-bg);
+            border-left-color: var(--warn-border);
+        }
+
+        .result-status {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .valid .result-status  { color: var(--valid-text); }
+        .invalid .result-status { color: var(--invalid-text); }
+        .warning .result-status { color: var(--warn-text); }
+
+        .result-icon {
+            font-size: 18px;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        .result-body {
+            font-size: 13px;
+            font-weight: 300;
+            line-height: 1.7;
+            color: var(--ink-soft);
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0,0,0,0.07);
+            gap: 12px;
+        }
+
+        .result-meta {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--ink-muted);
+        }
+
+        .result-meta strong {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 12px;
+            color: var(--ink);
+            display: block;
+        }
+
+        .checksum-pair {
+            display: flex;
+            gap: 16px;
+        }
+
+        .checksum-item {
+            text-align: center;
+        }
+
+        .checksum-item .num {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        .valid .checksum-item .num { color: var(--valid-text); }
+        .invalid .checksum-item .num { color: var(--invalid-text); }
+
+        .checksum-item .lbl {
+            font-family: 'DM Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            margin-top: 2px;
+        }
+
+        .origin-block {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(0,0,0,0.07);
+        }
+
+        .origin-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 9px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--ink-muted);
+            margin-bottom: 4px;
+        }
+
+        .origin-value {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink);
+        }
+
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(0,0,0,0.07);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .footer-text {
+            font-size: 10px;
+            color: var(--ink-muted);
+            font-weight: 300;
+            letter-spacing: 0.02em;
+        }
+
+        .eu-stars {
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: var(--ink-muted);
+        }
+
+        .creator {
+            font-size: 10px;
+            color: var(--ink-muted);
+            font-weight: 300;
+            letter-spacing: 0.02em;
+            display: block;
+            text-align: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0,0,0,0.07);
+        }
+        .creator-link {
+            color: var(--ink);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .creator-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="watermark">€</div>
+        <div class="card-inner">
+
+            <div class="header">
+                <div class="header-left">
+                    <div class="euro-symbol">€</div>
+                    <h1>Banknote Validator</h1>
+                    <div class="badge">Europa Series</div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <label class="field-label" for="serialInput">Serial Number</label>
+            <div class="input-wrap">
+                <input
+                    type="text"
+                    id="serialInput"
+                    maxlength="12"
+                    placeholder="e.g. TR7675554511"
+                    autocomplete="off"
+                    spellcheck="false"
+                    onkeydown="if(event.key==='Enter') verifyBanknote()"
+                >
+            </div>
+            <p class="input-hint">2 letters followed by 10 digits &mdash; printed on the front face of the note</p>
+
+            <button onclick="verifyBanknote()"><span>Verify Authenticity</span></button>
+
+            <div id="result"></div>
+
+            <div class="footer">
+                <span class="footer-text">ECB checksum verification &mdash; not a substitute for professional assessment</span>
+                <span class="eu-stars">★★★</span>
+            </div>
+            <span class="creator">Created by <a href="https://inasrami.com" class="creator-link">Inas Rami</a></span>
+
+        </div>
+    </div>
+
+    <script>
+        const printerCodes = {
+            'Z': 'Belgium — Nationale Bank van België',
+            'Y': 'Greece — Bank of Greece',
+            'X': 'Germany — G&D, Munich',
+            'W': 'Germany — G&D, Leipzig',
+            'V': 'Spain — FNMT / IMBISA',
+            'U': 'France — Banque de France',
+            'T': 'Ireland — Central Bank of Ireland',
+            'S': 'Italy — Banca d\'Italia',
+            'R': 'Germany — Bundesdruckerei',
+            'P': 'Netherlands — Joh. Enschedé',
+            'N': 'Austria — Oesterreichische Banknoten',
+            'M': 'Portugal — Valora',
+            'J': 'United Kingdom — De La Rue, Gateshead',
+            'H': 'United Kingdom — De La Rue, Loughton',
+            'F': 'Bulgaria — Oberthur Fiduciaire, Sofia',
+            'E': 'France — Oberthur Fiduciaire, Chantepie',
+            'D': 'Poland — PWPW'
+        };
+
+        function getDigitalRoot(num) {
+            if (num === 0) return 0;
+            return (num % 9 === 0) ? 9 : (num % 9);
+        }
+
+        function verifyBanknote() {
+            const serial = document.getElementById('serialInput').value.toUpperCase().trim();
+            const resultBox = document.getElementById('result');
+
+            const regex = /^[A-Z]{2}\d{10}$/;
+            if (!regex.test(serial)) {
+                resultBox.className = 'warning';
+                resultBox.innerHTML = `
+                    <div class="result-status">⚠ Invalid Format</div>
+                    <div class="result-body">Please enter exactly 2 letters followed by 10 digits (12 characters total).</div>
+                `;
+                return;
+            }
+
+            const firstLetter = serial.charAt(0);
+            const firstLetterAscii = serial.charCodeAt(0);
+            const secondLetterAscii = serial.charCodeAt(1);
+            const digits = serial.substring(2);
+
+            let sum = secondLetterAscii;
+            for (let i = 0; i < digits.length; i++) {
+                sum += parseInt(digits[i], 10);
+            }
+
+            const calculatedRoot = getDigitalRoot(sum);
+            const controlCode = 9 - (firstLetterAscii % 9);
+            const originInfo = printerCodes[firstLetter] || 'Unknown or unassigned printing facility';
+            const isValid = calculatedRoot === controlCode;
+
+            if (isValid) {
+                resultBox.className = 'valid';
+                resultBox.innerHTML = `
+                    <div class="result-status">✓ &nbsp;Authentic Banknote</div>
+                    <div class="checksum-pair">
+                        <div class="checksum-item">
+                            <div class="num">${calculatedRoot}</div>
+                            <div class="lbl">Calculated</div>
+                        </div>
+                        <div class="checksum-item" style="color:var(--ink-muted); font-size:22px; padding-top:4px;">=</div>
+                        <div class="checksum-item">
+                            <div class="num">${controlCode}</div>
+                            <div class="lbl">Expected</div>
+                        </div>
+                    </div>
+                    <div class="origin-block">
+                        <div class="origin-label">Printing Facility</div>
+                        <div class="origin-value">${originInfo}</div>
+                    </div>
+                `;
+            } else {
+                resultBox.className = 'invalid';
+                resultBox.innerHTML = `
+                    <div class="result-status">✕ &nbsp;Counterfeit Detected</div>
+                    <div class="checksum-pair">
+                        <div class="checksum-item">
+                            <div class="num">${calculatedRoot}</div>
+                            <div class="lbl">Calculated</div>
+                        </div>
+                        <div class="checksum-item" style="color:var(--ink-muted); font-size:22px; padding-top:4px;">≠</div>
+                        <div class="checksum-item">
+                            <div class="num">${controlCode}</div>
+                            <div class="lbl">Expected</div>
+                        </div>
+                    </div>
+                    <div class="origin-block">
+                        <div class="origin-label">Claimed Printing Facility</div>
+                        <div class="origin-value">${originInfo}</div>
+                    </div>
+                `;
+            }
+        }
+    </script>
+
+</body>
+</html>
